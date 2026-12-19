@@ -124,8 +124,8 @@ gera um PDF local reproduzindo o **DANFSe v2.0** (logo, QR Code de consulta púb
 - **Série por emissor**: outro sistema emitindo para o mesmo CNPJ (ex.: contabilidade) precisa usar
   outra série. A Sefin **não** impede a mesma prestação em séries diferentes — controle a duplicidade.
 - **Reemissão após cancelar** exige outro nDPS.
-- **Leiaute NT-009**: a produção restrita já exige (`finNFSe`, `cNBS` antes de `xDescServ`); a produção
-  (11/2026) ainda não. `leiauteNt009` padrão = true só no ambiente 2. Quando a produção migrar, a emissão
+- **Leiaute NT-009 / versão 1.02**: a produção restrita já exige (`versao="1.02"`, `finNFSe` e `indDest` em `infDPS`,
+  `cNBS` antes de `xDescServ`; sem `versao="1.02"` dá E1235 em `TVerNFSe`); a produção (11/2026) ainda usa 1.01. `leiauteNt009` padrão = true só no ambiente 2. Quando a produção migrar, a emissão
   falha com E1235 — ligue a opção.
 - **mTLS**: chave/cert PEM extraídos com node-forge (o Node 22 recusa o .pfx legado em
   `https.Agent({ pfx })`); `rejectUnauthorized: false` porque a cadeia ICP-Brasil não está no Node.

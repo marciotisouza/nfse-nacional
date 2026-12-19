@@ -186,6 +186,7 @@ export class NfseNacionalClient {
         motivo,
         justificativa,
         verAplic: this.config.verAplic,
+        leiauteNt009: this.config.leiauteNt009,
       }),
       'infPedReg',
     )

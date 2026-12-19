@@ -6,7 +6,10 @@ import { SignedXml } from 'xml-crypto'
  */
 
 const NS = 'http://www.sped.fazenda.gov.br/nfse'
-const VERSAO = '1.01'
+/** Versão do leiaute: 1.02 (NT-009) na produção restrita; 1.01 na produção até a Sefin migrar. */
+function versaoLeiaute(nt009: boolean): string {
+  return nt009 ? '1.02' : '1.01'
+}
 
 const C14N = 'http://www.w3.org/TR/2001/REC-xml-c14n-20010315'
 const ENVELOPED = 'http://www.w3.org/2000/09/xmldsig#enveloped-signature'
@@ -216,21 +219,14 @@ function montarTotTrib(tt: TotTrib | undefined): string {
 }
 
 /**
- * Grupo IBSCBS. Os dois leiautes diferem:
- * - NT-009: `finNFSe` fica em `infDPS`; `indFinal`/`cIndOp` opcionais; `trib` = `CST` + `cClassTrib`.
- * - anterior (produção em 11/2026): `finNFSe` é o 1º filho do grupo, `cIndOp` é obrigatório e
- *   `CST`/`cClassTrib` vão dentro de `trib/gIBSCBS`. `indFinal` sai sempre (há versão do XSD que o exige).
+ * `indDest` (+ `dest`). No leiaute 1.02 (NT-009) ficam em `infDPS`, logo após `toma` (`indDest` obrigatório);
+ * no leiaute anterior ficam dentro de `IBSCBS`.
  */
-function montarIbsCbs(g: IbsCbs | null | undefined, nt009: boolean): string {
-  if (!g) return ''
-  if (!nt009 && !g.cIndOp) throw new Error('[dps] ibsCbs.cIndOp é obrigatório no leiaute anterior à NT-009.')
-  const sitClas =
-    `<CST>${digitos(g.cst).padStart(3, '0')}</CST>` +
-    `<cClassTrib>${digitos(g.cClassTrib).padStart(6, '0')}</cClassTrib>`
-  const indDest = g.indDest ?? 0
+function montarIndDest(g: IbsCbs | null | undefined): string {
+  const indDest = g?.indDest ?? 0
   let dest = ''
   if (indDest === 1) {
-    if (!g.dest) throw new Error('[dps] ibsCbs.indDest = 1 exige ibsCbs.dest.')
+    if (!g?.dest) throw new Error('[dps] ibsCbs.indDest = 1 exige ibsCbs.dest.')
     const cnpj = digitos(g.dest.cnpj)
     const fone = digitos(g.dest.fone)
     dest =
@@ -242,6 +238,21 @@ function montarIbsCbs(g: IbsCbs | null | undefined, nt009: boolean): string {
       (g.dest.email?.trim() ? `<email>${linha(g.dest.email, 80)}</email>` : '') +
       '</dest>'
   }
+  return `<indDest>${indDest}</indDest>` + dest
+}
+
+/**
+ * Grupo IBSCBS. Os dois leiautes diferem:
+ * - NT-009: `finNFSe` fica em `infDPS`; `indFinal`/`cIndOp` opcionais; `trib` = `CST` + `cClassTrib`.
+ * - anterior (produção em 11/2026): `finNFSe` é o 1º filho do grupo, `cIndOp` é obrigatório e
+ *   `CST`/`cClassTrib` vão dentro de `trib/gIBSCBS`. `indFinal` sai sempre (há versão do XSD que o exige).
+ */
+function montarIbsCbs(g: IbsCbs | null | undefined, nt009: boolean): string {
+  if (!g) return ''
+  if (!nt009 && !g.cIndOp) throw new Error('[dps] ibsCbs.cIndOp é obrigatório no leiaute anterior à NT-009.')
+  const sitClas =
+    `<CST>${digitos(g.cst).padStart(3, '0')}</CST>` +
+    `<cClassTrib>${digitos(g.cClassTrib).padStart(6, '0')}</cClassTrib>`
   return (
     '<IBSCBS>' +
     (nt009 ? '' : '<finNFSe>0</finNFSe>') +
@@ -251,8 +262,7 @@ function montarIbsCbs(g: IbsCbs | null | undefined, nt009: boolean): string {
         : ''
       : `<indFinal>${g.indFinal ?? 0}</indFinal>`) +
     (g.cIndOp ? `<cIndOp>${digitos(g.cIndOp)}</cIndOp>` : '') +
-    `<indDest>${indDest}</indDest>` +
-    dest +
+    (nt009 ? '' : montarIndDest(g)) +
     '<valores><trib>' +
     (nt009 ? sitClas : `<gIBSCBS>${sitClas}</gIBSCBS>`) +
     '</trib></valores>' +
@@ -295,7 +305,7 @@ export function montarXmlDps(d: DadosDps): string {
   const pc = v.pisCofins === undefined ? { cst: '00', vPis: 0, vCofins: 0, tpRet: 0 as const } : v.pisCofins
 
   return (
-    `<DPS xmlns="${NS}" versao="${VERSAO}">` +
+    `<DPS xmlns="${NS}" versao="${versaoLeiaute(nt009)}">` +
     `<infDPS Id="${id}">` +
     `<tpAmb>${d.ambiente}</tpAmb>` +
     `<dhEmi>${dataHoraBrasilia(d.dhEmi ?? new Date(Date.now() - 60_000))}</dhEmi>` +
@@ -316,6 +326,7 @@ export function montarXmlDps(d: DadosDps): string {
     '</regTrib>' +
     '</prest>' +
     montarTomador(d.tomador) +
+    (nt009 ? montarIndDest(d.ibsCbs) : '') +
     '<serv>' +
     `<locPrest><cLocPrestacao>${digitos(s.codMunicipioPrestacao ?? cMunEmi)}</cLocPrestacao></locPrest>` +
     '<cServ>' +
@@ -357,10 +368,13 @@ export function montarXmlCancelamento(opts: {
   /** 15 a 255 caracteres. */
   justificativa: string
   verAplic?: string
+  /** Leiaute NT-009 / versão 1.02. Padrão: true só na produção restrita (`ambiente` 2). */
+  leiauteNt009?: boolean
 }): string {
+  const nt009 = opts.leiauteNt009 ?? opts.ambiente === 2
   const id = `PRE${opts.chaveAcesso}101101`
   return (
-    `<pedRegEvento xmlns="${NS}" versao="${VERSAO}">` +
+    `<pedRegEvento xmlns="${NS}" versao="${versaoLeiaute(nt009)}">` +
     `<infPedReg Id="${id}">` +
     `<tpAmb>${opts.ambiente}</tpAmb>` +
     `<verAplic>${linha(opts.verAplic ?? 'nfse-nacional', 20)}</verAplic>` +
