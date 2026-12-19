@@ -59,6 +59,8 @@ Exemplo completo: [`examples/emitir.ts`](examples/emitir.ts).
 | `{ simplesNacional: 18.05 }` (alíquota do Simples, %) | `<pTotTribSN>` |
 | `{ indicador: 0 }` | `<indTotTrib>` |
 
+> **ME/EPP (`opSimpNac = 3`)**: a Sefin recusa `indicador` (E0712: "Para ME/EPP o indicador de informação de valor total de tributos não pode ser informado"). Use `{ simplesNacional: <alíquota %> }` (`pTotTribSN`); `{ indicador }` serve só para os demais regimes.
+
 Grupo IBS/CBS da Reforma Tributária (opcional em 2026; ausente = grupo omitido):
 
 ```ts
