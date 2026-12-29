@@ -22,7 +22,10 @@ export interface NfseNacionalConfig {
   codMunicipio: string
   /** 1 = produção, 2 = produção restrita (homologação). */
   ambiente: 1 | 2
-  /** Leiaute NT-009 (ver `DadosDps.leiauteNt009`). Padrão: true só na produção restrita. */
+  /**
+   * Leiaute 1.02 (NT-009; ver `DadosDps.leiauteNt009`). Em produção, true também troca o endereço da
+   * Sefin para `/v2`. Padrão: true só na produção restrita.
+   */
   leiauteNt009?: boolean
   /** verAplic gravado na DPS/eventos (até 20 caracteres). */
   verAplic?: string
@@ -76,6 +79,7 @@ export class NfseNacionalClient {
       ambiente: config.ambiente,
       pfxBuf: config.pfxBuf,
       pfxSenha: config.pfxSenha,
+      leiauteNt009: config.leiauteNt009,
       timeoutMs: config.timeoutMs,
     }
   }

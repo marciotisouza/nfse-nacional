@@ -29,6 +29,9 @@ export const URLS: Record<Ambiente, { sefin: string; adn: string }> = {
   },
 }
 
+/** Sefin de produção para o leiaute 1.02 (NT-009): só aceita 1.02; o `/SefinNacional` só aceita 1.01. */
+export const URL_SEFIN_V2 = 'https://sefin.nfse.gov.br/v2'
+
 export interface ErroNacional {
   codigo: string | null
   descricao: string | null
@@ -47,6 +50,8 @@ export interface ConexaoNacional {
   ambiente: Ambiente
   pfxBuf: Buffer
   pfxSenha: string
+  /** Leiaute 1.02 (NT-009). Em produção, usa o endereço `/v2` da Sefin; na restrita não muda o endereço. */
+  leiauteNt009?: boolean
   /**
    * Timeout por requisição, em ms (padrão 40 000). A Sefin às vezes passa de 60 s e gera a nota
    * mesmo assim — mantenha abaixo do timeout do seu proxy para dar tempo da recuperação.
@@ -111,28 +116,34 @@ function opcoes(c: ConexaoNacional) {
   }
 }
 
+/** O ADN (DANFSe e DF-e) não tem v2 para o contribuinte; a restrita usa um endereço só. */
+function urlSefin(c: ConexaoNacional): string {
+  return c.ambiente === 1 && c.leiauteNt009 ? URL_SEFIN_V2 : URLS[c.ambiente].sefin
+}
+
 /** POST /nfse — envia a DPS assinada; emissão síncrona (201 com a NFS-e autorizada). */
 export async function enviarDps(c: ConexaoNacional, dpsXmlAssinado: string): Promise<RetornoNacional> {
-  const resp = await http.post(`${URLS[c.ambiente].sefin}/nfse`, { dpsXmlGZipB64: gzipB64(dpsXmlAssinado) }, opcoes(c))
+  const resp = await http.post(`${urlSefin(c)}/nfse`, { dpsXmlGZipB64: gzipB64(dpsXmlAssinado) }, opcoes(c))
   return montarRetorno(resp, 'nfseXmlGZipB64')
 }
 
 /** GET /nfse/{chave} — XML da NFS-e. */
 export async function consultarNfse(c: ConexaoNacional, chaveAcesso: string): Promise<RetornoNacional> {
-  const resp = await http.get(`${URLS[c.ambiente].sefin}/nfse/${chaveAcesso}`, opcoes(c))
+  const resp = await http.get(`${urlSefin(c)}/nfse/${chaveAcesso}`, opcoes(c))
   return montarRetorno(resp, 'nfseXmlGZipB64')
 }
 
 /** GET /dps/{id} — chave da NFS-e gerada a partir da DPS (recuperação de reenvio), ou null. */
 export async function consultarChavePorDps(c: ConexaoNacional, idDps: string): Promise<string | null> {
-  const resp = await http.get(`${URLS[c.ambiente].sefin}/dps/${idDps}`, opcoes(c))
+  // Só os 42 números: com o prefixo "DPS", o leiaute 1.02 (v2 e restrita) responde E2400.
+  const resp = await http.get(`${urlSefin(c)}/dps/${idDps.replace(/^DPS/, '')}`, opcoes(c))
   return resp.status === 200 ? (resp.data?.chaveAcesso ?? null) : null
 }
 
 /** POST /nfse/{chave}/eventos — registra evento (ex.: cancelamento e101101). */
 export async function enviarEvento(c: ConexaoNacional, chaveAcesso: string, pedidoXmlAssinado: string): Promise<RetornoNacional> {
   const resp = await http.post(
-    `${URLS[c.ambiente].sefin}/nfse/${chaveAcesso}/eventos`,
+    `${urlSefin(c)}/nfse/${chaveAcesso}/eventos`,
     { pedidoRegistroEventoXmlGZipB64: gzipB64(pedidoXmlAssinado) },
     opcoes(c),
   )
@@ -146,7 +157,7 @@ export async function consultarEvento(
   tipoEvento = '101101',
   sequencial = 1,
 ): Promise<RetornoNacional> {
-  const resp = await http.get(`${URLS[c.ambiente].sefin}/nfse/${chaveAcesso}/eventos/${tipoEvento}/${sequencial}`, opcoes(c))
+  const resp = await http.get(`${urlSefin(c)}/nfse/${chaveAcesso}/eventos/${tipoEvento}/${sequencial}`, opcoes(c))
   return montarRetorno(resp, 'eventoXmlGZipB64')
 }
 

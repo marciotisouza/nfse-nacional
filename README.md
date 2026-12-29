@@ -142,9 +142,11 @@ gera um PDF local reproduzindo o **DANFSe v2.0** (logo, QR Code de consulta púb
 - **Série por emissor**: outro sistema emitindo para o mesmo CNPJ (ex.: contabilidade) precisa usar
   outra série. A Sefin **não** impede a mesma prestação em séries diferentes — controle a duplicidade.
 - **Reemissão após cancelar** exige outro nDPS.
-- **Leiaute NT-009 / versão 1.02**: a produção restrita já exige (`versao="1.02"`, `finNFSe` e `indDest` em `infDPS`,
-  `cNBS` antes de `xDescServ`; sem `versao="1.02"` dá E1235 em `TVerNFSe`); a produção (11/2026) ainda usa 1.01. `leiauteNt009` padrão = true só no ambiente 2. Quando a produção migrar, a emissão
-  falha com E1235 — ligue a opção.
+- **Leiaute NT-009 / versão 1.02** (`versao="1.02"`, `finNFSe` e `indDest` em `infDPS`, `cNBS` antes de
+  `xDescServ`): a produção restrita exige. Em produção, o 1.02 só é aceito no endereço `/v2` (desde 08/12/2026) e o
+  `/SefinNacional` só aceita 1.01. `leiauteNt009: true` troca leiaute e endereço juntos; o padrão é true só no
+  ambiente 2. Leiaute trocado dá E1235. No 1.02 a chave de acesso (50 posições) pode conter letras.
+  Quem usa as funções de baixo nível deve passar `leiauteNt009` também em `ConexaoNacional`.
 - **mTLS**: chave/cert PEM extraídos com node-forge (o Node 22 recusa o .pfx legado em
   `https.Agent({ pfx })`); `rejectUnauthorized: false` porque a cadeia ICP-Brasil não está no Node.
 - Textos são convertidos para Latin-1 (exigência do XSD) e truncados nos limites.

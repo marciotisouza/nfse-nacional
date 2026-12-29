@@ -18,6 +18,7 @@ export type { DadosDps, Endereco, MotivoCancelamento, TotTrib, IbsCbs } from './
 // Chamadas HTTP (baixo nível)
 export {
   URLS,
+  URL_SEFIN_V2,
   enviarDps,
   consultarNfse,
   consultarChavePorDps,

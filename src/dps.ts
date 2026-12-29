@@ -6,7 +6,7 @@ import { SignedXml } from 'xml-crypto'
  */
 
 const NS = 'http://www.sped.fazenda.gov.br/nfse'
-/** Versão do leiaute: 1.02 (NT-009) na produção restrita; 1.01 na produção até a Sefin migrar. */
+/** Versão do leiaute: 1.02 (NT-009), exigida na restrita e no `/v2` de produção; 1.01 no `/SefinNacional` de produção. */
 function versaoLeiaute(nt009: boolean): string {
   return nt009 ? '1.02' : '1.01'
 }
@@ -71,7 +71,8 @@ export interface DadosDps {
   /**
    * Leiaute NT-009: inclui `<finNFSe>0</finNFSe>` em `infDPS` e põe `<cNBS>` antes de `<xDescServ>`.
    * No leiaute anterior, `finNFSe` vai dentro de `IBSCBS` (quando há `ibsCbs`) e `CST`/`cClassTrib` em `trib/gIBSCBS`.
-   * A produção restrita já exige; a produção (11/2026) ainda rejeita. Padrão: true só se ambiente = 2.
+   * A produção restrita exige; em produção só o endereço `/v2` aceita (o cliente escolhe pelo mesmo campo).
+   * Padrão: true só se ambiente = 2.
    */
   leiauteNt009?: boolean
   /** Identificação do aplicativo emissor (verAplic, até 20 caracteres). */
