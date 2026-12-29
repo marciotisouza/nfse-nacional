@@ -183,7 +183,8 @@ export async function gerarDanfseHtml(xmlNfse: string, opcoes: OpcoesDanfse = {}
   const vIbsCbs = temIbsCbs ? Number(vIbs ?? 0) + Number(vCbs ?? 0) : null
   const chave = String(inf['@_Id'] ?? '').replace(/^NFS/, '')
   const vServ = vals.vServPrest?.vServ
-  const vLiq = inf.valores?.vLiq ?? vServ
+  const valNfse = inf.valores ?? {}
+  const vLiq = valNfse.vLiq ?? vServ
 
   const cMunPrest = String(emit.enderNac?.cMun ?? '')
   const cMunToma = String(tomaEnd.endNac?.cMun ?? '')
@@ -239,7 +240,7 @@ export async function gerarDanfseHtml(xmlNfse: string, opcoes: OpcoesDanfse = {}
   ${row(h('TRIBUTAÇÃO MUNICIPAL (ISSQN)'), c('Tipo de Tributação do ISSQN', TRIB_ISSQN[String(trib.tribMun?.tribISSQN)] ?? '-'), c('Município / Sigla UF / País da Incidência do ISSQN', inf.xLocIncid ? `${inf.xLocIncid} / ${UF_POR_CODIGO[String(inf.cLocIncid ?? '').slice(0, 2)] ?? ''}` : '-', 2))}
   ${row(c('Regime Especial de Tributação do ISSQN', REG_ESP[String(prestReg.regEspTrib ?? '0')] ?? '-'), c('Tipo de Imunidade do ISSQN', '-'), c('Suspensão da Exigibilidade do ISSQN', '-'), c('Número Processo Suspensão', '-'))}
   ${row(c('Benefício Municipal', '-'), c('Cálculo do BM', '-'), c('Total Deduções/Reduções', '-'), c('Desconto Incondicionado', '-'))}
-  ${row(c('BC ISSQN', '-'), c('Alíquota Aplicada', '-'), c('Retenção do ISSQN', String(trib.tribMun?.tpRetISSQN ?? '1') === '1' ? 'Não Retido' : 'Retido'), c('ISSQN Apurado', '-'))}
+  ${row(c('BC ISSQN', fmtVal(valNfse.vBC)), c('Alíquota Aplicada', valNfse.pAliqAplic == null ? '-' : pct(valNfse.pAliqAplic)), c('Retenção do ISSQN', String(trib.tribMun?.tpRetISSQN ?? '1') === '1' ? 'Não Retido' : 'Retido'), c('ISSQN Apurado', fmtVal(valNfse.vISSQN)))}
   ${row(h('TRIBUTAÇÃO FEDERAL (EXCETO CBS)'), c('IRRF', '-'), c('Contribuição Previdenciária - Retida', '-'), c('Contribuições Sociais - Retidas', '-'))}
   ${row(c('PIS - Débito Apuração Própria', pis), c('COFINS - Débito Apuração Própria', cofins), c('Descrição Contrib. Sociais - Retidas', descRet, 2))}
   ${row(h('TRIBUTAÇÃO IBS / CBS'), c('CST / cClassTrib', ibsDps ? `${ibsTrib.CST ?? '-'} / ${ibsTrib.cClassTrib ?? '-'}` : '-'), c('Indicador de Operação / Código IBGE Incidência / Município / Sigla UF', indOpLocal, 2))}
@@ -247,7 +248,7 @@ export async function gerarDanfseHtml(xmlNfse: string, opcoes: OpcoesDanfse = {}
   ${row(c('Alíq. Efetiva Municipal - IBS', pct(ibsVal.mun?.pAliqEfetMun)), c('Valor Apurado Municipal - IBS', fmtVal(ibsTot.gIBS?.gIBSMunTot?.vIBSMun)), c('Alíq. Efetiva Estadual - IBS', pct(ibsVal.uf?.pAliqEfetUF)), c('Valor Apurado Estadual - IBS', fmtVal(ibsTot.gIBS?.gIBSUFTot?.vIBSUF)))}
   ${row(c('Valor Total Apurado - IBS', fmtVal(vIbs)), c('Alíquota - CBS', pct(ibsVal.fed?.pCBS)), c('Alíquota Efetiva - CBS', pct(ibsVal.fed?.pAliqEfetCBS)), c('Valor Total Apurado - CBS', fmtVal(vCbs)))}
   ${row(h('VALOR TOTAL DA NFS-E'), c('Valor da Operação / Serviço', brl(vServ)), c('Desconto Incondicionado', '-'), c('Desconto Condicionado', '-'))}
-  ${row(c('Total das Retenções (ISSQN / Federais)', '-'), c('Valor Líquido da NFS-e', brl(vLiq)), c('Total do IBS/CBS', fmtVal(vIbsCbs)), c('Valor Líquido da NFS-e + IBS/CBS', brl(ibsTot.vTotNF ?? (Number(vLiq ?? 0) + (vIbsCbs ?? 0))), 1, 'cinza'))}
+  ${row(c('Total das Retenções (ISSQN / Federais)', fmtVal(valNfse.vTotalRet)), c('Valor Líquido da NFS-e', brl(vLiq)), c('Total do IBS/CBS', fmtVal(vIbsCbs)), c('Valor Líquido da NFS-e + IBS/CBS', brl(ibsTot.vTotNF ?? (Number(vLiq ?? 0) + (vIbsCbs ?? 0))), 1, 'cinza'))}
   ${row(h('INFORMAÇÕES COMPLEMENTARES'), '<div class="c s3"></div>')}
   <div class="info">Totais Aproximados dos Tributos cfe. Lei nº 12.741/2012: ${esc(totaisAprox)}</div>
   <div class="rodape">${row(c('Data Cientificação', '-'), c('Identificação e Assinatura', '-'), c('Nº NFS-e / Chave NFS-e', chave, 2))}</div>

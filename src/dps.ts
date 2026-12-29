@@ -131,6 +131,12 @@ export interface DadosDps {
     tribISSQN?: 1 | 2 | 3 | 4
     /** 1 = não retido, 2 = retido pelo tomador, 3 = retido pelo intermediário. Padrão 1. */
     tpRetISSQN?: 1 | 2 | 3
+    /**
+     * Alíquota do ISSQN em % (ex.: 2.5), maior que 0 e até 5, com no máximo 2 casas. Ausente/`null` = omitida.
+     * ME/EPP com ISS pelo Simples (`regApTribSN` 1): obrigatória com retenção (mínimo 1,8) e proibida sem retenção.
+     * Nos demais regimes depende do convênio do município de incidência com o Sistema Nacional.
+     */
+    pAliq?: number | null
     /** PIS/COFINS. Padrão: CST 00, valores 0, não retidos. `null` omite o grupo. */
     pisCofins?: { cst: string; vPis?: number; vCofins?: number; tpRet?: 0 | 1 | 2 } | null
     /** Valores aproximados dos tributos (Lei 12.741). Padrão: valores federal/estadual/municipal 0. */
@@ -287,6 +293,36 @@ function montarTomador(t: DadosDps['tomador']): string {
   )
 }
 
+/**
+ * `<pAliq>` (último filho de `tribMun`). Valida só as regras do Anexo I que não dependem do convênio do
+ * município de incidência; as demais (E0617, E0619, E0625, E0631, E0635, E0640) ficam com a Sefin.
+ */
+function montarAliquotaIss(p: DadosDps['prestador'], v: DadosDps['valores']): string {
+  const { pAliq } = v
+  const opSimpNac = p.opSimpNac ?? 3
+  const semRegimeEspecial = (p.regEspTrib ?? 0) === 0
+  const tributavel = (v.tribISSQN ?? 1) === 1
+  const retido = (v.tpRetISSQN ?? 1) !== 1
+  const exigeAliquota = opSimpNac === 3 && (p.regApTribSN ?? 1) === 1 && retido && tributavel && semRegimeEspecial
+
+  if (pAliq == null) {
+    if (exigeAliquota) {
+      throw new Error('[dps] valores.pAliq é obrigatório para ME/EPP com ISS pelo Simples Nacional e retido (E0621/E0628).')
+    }
+    return ''
+  }
+  if (typeof pAliq !== 'number' || !Number.isFinite(pAliq)) throw new Error('[dps] valores.pAliq deve ser um número (%).')
+  if (pAliq <= 0 || pAliq > 5) throw new Error('[dps] valores.pAliq deve ser maior que 0 e no máximo 5 (E0595).')
+  if (Number(pAliq.toFixed(2)) !== pAliq) throw new Error('[dps] valores.pAliq aceita no máximo 2 casas decimais.')
+  if (opSimpNac === 2) throw new Error('[dps] valores.pAliq não pode ser informado para MEI (E0600).')
+  if (!tributavel) throw new Error('[dps] valores.pAliq só pode ser informado com tribISSQN = 1 (E0602).')
+  if (!semRegimeEspecial) throw new Error('[dps] valores.pAliq não pode ser informado com regime especial de tributação (E0604).')
+  if (exigeAliquota && pAliq < 1.8) {
+    throw new Error('[dps] valores.pAliq deve ser no mínimo 1.8 para ME/EPP com ISS pelo Simples Nacional e retido (E0621/E0628).')
+  }
+  return `<pAliq>${dec(pAliq)}</pAliq>`
+}
+
 /** XML da DPS sem assinatura (assine com `assinarXml(xml, 'infDPS', ...)`). */
 export function montarXmlDps(d: DadosDps): string {
   const p = d.prestador
@@ -338,7 +374,7 @@ export function montarXmlDps(d: DadosDps): string {
     '<valores>' +
     `<vServPrest><vServ>${dec(v.valor)}</vServ></vServPrest>` +
     '<trib>' +
-    `<tribMun><tribISSQN>${v.tribISSQN ?? 1}</tribISSQN><tpRetISSQN>${v.tpRetISSQN ?? 1}</tpRetISSQN></tribMun>` +
+    `<tribMun><tribISSQN>${v.tribISSQN ?? 1}</tribISSQN><tpRetISSQN>${v.tpRetISSQN ?? 1}</tpRetISSQN>${montarAliquotaIss(p, v)}</tribMun>` +
     (pc
       ? '<tribFed><piscofins>' +
         `<CST>${pc.cst}</CST>` +

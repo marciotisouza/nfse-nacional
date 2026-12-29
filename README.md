@@ -75,6 +75,22 @@ O grupo muda com o leiaute: no NT-009, `finNFSe` fica em `infDPS` e `CST`/`cClas
 (produção em 11/2026), `<finNFSe>0</finNFSe>` e `<indFinal>` abrem o `IBSCBS`, `cIndOp` é obrigatório e
 `CST`/`cClassTrib` vão em `trib/gIBSCBS`. A lib escolhe por `leiauteNt009`.
 
+### ISS retido e alíquota (`pAliq`)
+
+```ts
+valores: { valor: 100, tpRetISSQN: 2, pAliq: 2.5 }   // retido pelo tomador, alíquota de 2,5%
+```
+
+`valores.pAliq` é a alíquota do ISSQN em % (maior que 0, até 5, no máximo 2 casas). Ausente = não vai no XML.
+
+- **ME/EPP com ISS pelo Simples** (`opSimpNac` 3, `regApTribSN` 1): obrigatória com retenção, mínimo 1,8 (E0621/E0628);
+  sem retenção não informe (E0625/E0631).
+- **MEI**, `tribISSQN` diferente de 1 ou `regEspTrib` diferente de 0: não informe (E0600, E0602, E0604).
+- **Demais casos**: depende do convênio do município de incidência (ativo = não informe; sem convênio = informe).
+
+A lib lança erro `[dps] ...` antes do envio nas regras que não dependem do convênio, exceto `pAliq` informada por
+ME/EPP sem retenção, que a Sefin rejeita.
+
 ## API do cliente
 
 | Método | O que faz | Endpoint da Sefin/ADN |
